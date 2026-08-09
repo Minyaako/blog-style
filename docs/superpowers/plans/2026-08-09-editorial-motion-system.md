@@ -17,13 +17,15 @@
 - JavaScript、IntersectionObserver 或 View Transition 不可用时，内容必须可见且交互立即完成。
 - `prefers-reduced-motion: reduce` 下所有新增动画均为瞬时状态。
 - 正文段落、代码块、公式和文章图片不加入逐项滚动动画。
-- 本轮只增强现有 Astro Icon 与文字箭头，不生成或加入新图片资产。
+- A2 之前先加入四枚原创墨线 SVG；实用入口继续使用现有 Astro Icon/Lucide，不生成或加入位图资产。
 - Playwright 像素基线继续在禁用动画的稳定状态运行。
 
 ## File Structure
 
 - Create `src/styles/motion.css`: 页面转场、揭示状态、目录/筛选/图标共享动效和 reduced-motion 降级。
 - Create `src/scripts/motion.ts`: 暴露 `initRevealMotion(root?: ParentNode): void`，负责幂等初始化滚动揭示。
+- Create `src/components/DomainIcon.astro`: 以内联 `currentColor` SVG 封装四枚原创领域图标。
+- Create `tests/unit/icon-system.test.ts`: 验证领域图标接口、几何约束和 Lucide allowlist。
 - Create `tests/unit/motion-source.test.ts`: 验证共享 token、MPA opt-in、渐进增强选择器和无动画降级存在。
 - Create `tests/e2e/motion.spec.ts`: 验证揭示、筛选、目录、主题图标和 reduced-motion 行为。
 - Modify `src/styles/tokens.css`: 增加统一动效 token。
@@ -31,19 +33,231 @@
 - Modify `src/layouts/BaseLayout.astro`: 调用 `initRevealMotion()`，不接入客户端路由。
 - Modify `src/layouts/ArticleLayout.astro`: 标记文章头部揭示区域。
 - Modify `src/components/ProfileStrip.astro`: 标记首页简介模块。
-- Modify `src/components/DomainGrid.astro`: 标记首页领域模块并包装可位移箭头。
-- Modify `src/components/LatestPosts.astro`: 标记最新文章模块并包装可位移箭头。
+- Modify `src/components/DomainGrid.astro`: 渲染领域图标、标记首页领域模块并包装可位移箭头。
+- Modify `src/components/LatestPosts.astro`: 渲染区块标题图标、标记最新文章模块并包装可位移箭头。
 - Modify `src/components/PostCard.astro`: 接受可选 `reveal` 和 `motionOrder` 属性。
 - Modify `src/components/ArchiveGroup.astro`: 为归档卡片传入一次性揭示配置。
 - Modify `src/pages/archives/index.astro`: 用渐进增强的 View Transition 包装筛选更新，并补充标签状态反馈。
 - Modify `src/components/TableOfContents.astro`: 增加章节观察、`aria-current` 和定位滑块。
 - Modify `src/components/ThemeToggle.astro`: 将亮暗图标改为可交叉缩放的状态元素。
-- Modify `astro.config.mjs`: 不增加集成；仅在实际使用新 Lucide 名称时扩充现有 allowlist，本计划默认不需要修改。
+- Modify `src/pages/tags/index.astro`: 为标签索引标题加入现有 Lucide 细线图标。
+- Modify `astro.config.mjs`: 在现有 Lucide allowlist 中加入 `book-open`, `shapes`, `tags`；继续复用已有 `archive`。
 - Update `tests/e2e/visual.spec.ts-snapshots/{win32,linux}/...`: 仅在人工确认静态差异后更新受影响基线。
 
 ---
 
-### Task 1: Motion Tokens and Native MPA Transition
+### Task 1: Custom Ink-line Icon Foundation
+
+**Files:**
+- Create: `src/components/DomainIcon.astro`
+- Create: `tests/unit/icon-system.test.ts`
+- Modify: `src/components/DomainGrid.astro`
+- Modify: `src/components/LatestPosts.astro`
+- Modify: `src/pages/archives/index.astro`
+- Modify: `src/pages/tags/index.astro`
+- Modify: `astro.config.mjs`
+- Modify: `tests/e2e/home.spec.ts`
+- Modify: `tests/e2e/listings.spec.ts`
+
+**Interfaces:**
+- Produces `DomainIcon.astro` props `{ domain: DomainKey; size?: number }`.
+- Produces decorative inline SVGs with `data-domain-icon="academic|engineering|life|games"`, `aria-hidden="true"`, `focusable="false"`, `viewBox="0 0 64 64"`, and `currentColor`.
+- Utility heading icons continue through `AppIcon.astro` and the existing Astro Icon integration.
+
+- [ ] **Step 1: Write the failing icon-system unit test**
+
+```ts
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { describe, expect, it } from 'vitest'
+
+const root = fileURLToPath(new URL('../..', import.meta.url))
+const read = (path: string) => readFileSync(`${root}/${path}`, 'utf8')
+
+describe('icon system', () => {
+  it('defines all four currentColor domain icons in one component', () => {
+    const source = read('src/components/DomainIcon.astro')
+    for (const domain of ['academic', 'engineering', 'life', 'games']) {
+      expect(source).toContain(`domain === '${domain}'`)
+    }
+    expect(source).toContain('viewBox="0 0 64 64"')
+    expect(source).toContain('stroke="currentColor"')
+    expect(source).toContain('stroke-width="1.75"')
+    expect(source).toContain('aria-hidden="true"')
+  })
+
+  it('uses the existing icon integration for utility headings', () => {
+    const config = read('astro.config.mjs')
+    for (const name of ['archive', 'book-open', 'shapes', 'tags']) {
+      expect(config).toContain(`'${name}'`)
+    }
+    expect(read('src/components/DomainGrid.astro')).toContain('lucide:shapes')
+    expect(read('src/components/LatestPosts.astro')).toContain('lucide:book-open')
+    expect(read('src/pages/archives/index.astro')).toContain('lucide:archive')
+    expect(read('src/pages/tags/index.astro')).toContain('lucide:tags')
+  })
+})
+```
+
+- [ ] **Step 2: Run the test and verify RED**
+
+Run: `pnpm exec vitest run tests/unit/icon-system.test.ts`
+
+Expected: FAIL because `DomainIcon.astro` and the new allowlist entries do not exist.
+
+- [ ] **Step 3: Implement the four-domain component**
+
+```astro
+---
+import type { DomainKey } from '../config/taxonomy'
+
+interface Props {
+  domain: DomainKey
+  size?: number
+}
+
+const { domain, size = 48 } = Astro.props
+---
+
+<svg
+  class="domain-icon"
+  data-domain-icon={domain}
+  viewBox="0 0 64 64"
+  width={size}
+  height={size}
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  aria-hidden="true"
+  focusable="false"
+>
+  {domain === 'academic' && (
+    <>
+      <circle cx="32" cy="32" r="6" />
+      <ellipse cx="32" cy="32" rx="25" ry="11" />
+      <ellipse cx="32" cy="32" rx="11" ry="25" transform="rotate(35 32 32)" />
+      <circle class="domain-icon__accent" cx="53" cy="31" r="2.5" fill="currentColor" stroke="none" />
+    </>
+  )}
+  {domain === 'engineering' && (
+    <>
+      <path d="M22 15 9 32l13 17M42 15l13 17-13 17M37 9 27 55" />
+      <circle class="domain-icon__accent" cx="14" cy="32" r="2.5" fill="currentColor" stroke="none" />
+    </>
+  )}
+  {domain === 'life' && (
+    <>
+      <path d="M17 39c0-14 9-25 29-27 1 20-8 34-25 35M17 52c5-16 14-25 29-36" />
+      <circle class="domain-icon__accent" cx="14" cy="51" r="2.5" fill="currentColor" stroke="none" />
+    </>
+  )}
+  {domain === 'games' && (
+    <>
+      <path d="M11 15h42v29H31L20 54V44h-9zM21 28h10M26 23v10M41 25h.1M46 32h.1" />
+      <circle class="domain-icon__accent" cx="49" cy="18" r="2.5" fill="currentColor" stroke="none" />
+    </>
+  )}
+</svg>
+```
+
+- [ ] **Step 4: Place the domain icons without changing card semantics**
+
+Import `DomainIcon` into `DomainGrid.astro`, then add a stable top row inside each link:
+
+```astro
+<span class="domain-card-head">
+  <span class="index">0{index + 1}</span>
+  <DomainIcon domain={key} />
+</span>
+```
+
+Add scoped CSS:
+
+```css
+.domain-card-head { display: flex; align-items: flex-start; justify-content: space-between; }
+.domain-card :global(.domain-icon) {
+  width: clamp(2.75rem, 5vw, 3.25rem);
+  height: auto;
+  color: var(--domain-color);
+  transition: transform var(--duration-micro) var(--ease-standard);
+}
+.domain-card:hover :global(.domain-icon),
+.domain-card:focus-visible :global(.domain-icon) { transform: translateY(-2px); }
+.domain-card :global(.domain-icon__accent) {
+  transition: transform var(--duration-micro) var(--ease-standard);
+}
+.domain-card:hover :global(.domain-icon__accent),
+.domain-card:focus-visible :global(.domain-icon__accent) { transform: translate(1px, -1px); }
+```
+
+Add the reduced-motion override to set both transforms to `none`.
+
+- [ ] **Step 5: Add utility heading icons through AppIcon**
+
+Add `import AppIcon from './AppIcon.astro'` to `DomainGrid.astro` and `LatestPosts.astro`. Add `import AppIcon from '../../components/AppIcon.astro'` to both page files. Use decorative `AppIcon` instances adjacent to the existing English eyebrow or `h1`, without changing heading text or level:
+
+```astro
+<span class="section-kicker"><AppIcon name="lucide:shapes" /><span>Explore</span></span>
+<span class="section-kicker"><AppIcon name="lucide:book-open" /><span>Latest long reads</span></span>
+<p class="page-kicker"><span data-page-heading-icon><AppIcon name="lucide:archive" /></span><span>Archive</span></p>
+<p class="page-kicker"><span data-page-heading-icon><AppIcon name="lucide:tags" /></span><span>Tags</span></p>
+```
+
+Use `display: inline-flex`, `align-items: center`, and `gap: var(--space-2)`; all utility icons remain decorative because `AppIcon` receives no label.
+
+- [ ] **Step 6: Expand only the existing Lucide allowlist**
+
+```ts
+lucide: ['archive', 'book-open', 'chevron-down', 'external-link', 'house', 'moon', 'rss', 'search', 'shapes', 'sun', 'tags']
+```
+
+- [ ] **Step 7: Add browser assertions**
+
+```ts
+test('homepage renders one decorative vector icon per domain', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('[data-domain-icon]')).toHaveCount(4)
+  for (const domain of ['academic', 'engineering', 'life', 'games']) {
+    await expect(page.locator(`[data-domain-icon="${domain}"]`)).toHaveAttribute('aria-hidden', 'true')
+  }
+})
+```
+
+Extend the listings test to assert the archive and tag headings retain exactly one `h1` while their decorative Lucide SVGs are `aria-hidden="true"`.
+
+```ts
+test('archive and tag pages keep decorative utility icons out of the heading outline', async ({ page }) => {
+  for (const path of ['/archives', '/tags']) {
+    await page.goto(path)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
+    await expect(page.locator('[data-page-heading-icon] svg')).toHaveAttribute('aria-hidden', 'true')
+  }
+})
+```
+
+- [ ] **Step 8: Run icon, homepage, listing and accessibility checks**
+
+Run:
+
+```powershell
+pnpm exec vitest run tests/unit/icon-system.test.ts
+pnpm exec playwright test tests/e2e/home.spec.ts tests/e2e/listings.spec.ts tests/e2e/accessibility.spec.ts --project=desktop
+```
+
+Expected: all selected tests PASS, each page retains one semantic `h1`, and Axe reports no serious or critical violation.
+
+- [ ] **Step 9: Commit the icon foundation before motion work**
+
+```powershell
+git add src/components/DomainIcon.astro src/components/DomainGrid.astro src/components/LatestPosts.astro src/pages/archives/index.astro src/pages/tags/index.astro astro.config.mjs tests/unit/icon-system.test.ts tests/e2e/home.spec.ts tests/e2e/listings.spec.ts
+git commit -m "feat: add custom ink-line icon language"
+```
+
+---
+
+### Task 2: Motion Tokens and Native MPA Transition
 
 **Files:**
 - Create: `src/styles/motion.css`
@@ -203,7 +417,7 @@ git commit -m "feat: add native editorial page transitions"
 
 ---
 
-### Task 2: Progressive Reveal Initializer
+### Task 3: Progressive Reveal Initializer
 
 **Files:**
 - Create: `src/scripts/motion.ts`
@@ -302,7 +516,7 @@ git commit -m "feat: add progressive reveal initializer"
 
 ---
 
-### Task 3: Homepage and Article A2 Entrances
+### Task 4: Homepage and Article A2 Entrances
 
 **Files:**
 - Modify: `src/components/ProfileStrip.astro`
@@ -400,7 +614,7 @@ git commit -m "feat: orchestrate homepage and article entrances"
 
 ---
 
-### Task 4: Archive Reveal and Filter Feedback
+### Task 5: Archive Reveal and Filter Feedback
 
 **Files:**
 - Modify: `src/components/PostCard.astro`
@@ -553,7 +767,7 @@ git commit -m "feat: animate archive reveal and filtering"
 
 ---
 
-### Task 5: Accessible Table of Contents Indicator
+### Task 6: Accessible Table of Contents Indicator
 
 **Files:**
 - Modify: `src/components/TableOfContents.astro`
@@ -683,7 +897,7 @@ git commit -m "feat: track article sections in the toc"
 
 ---
 
-### Task 6: Theme Icon and Link Micro-feedback
+### Task 7: Theme Icon and Link Micro-feedback
 
 **Files:**
 - Modify: `src/components/ThemeToggle.astro`
@@ -694,7 +908,7 @@ git commit -m "feat: track article sections in the toc"
 **Interfaces:**
 - Theme icon states use `data-theme-icon="light|dark"` and `data-active="true|false"`.
 - Existing navigation remains one button with the same accessible name and click behavior.
-- Text arrows consume the `.motion-arrow` class created in Task 1.
+- Text arrows consume the `.motion-arrow` class created in Task 2.
 
 - [ ] **Step 1: Add the failing icon-state test**
 
@@ -765,7 +979,7 @@ git commit -m "feat: refine theme and link microinteractions"
 
 ---
 
-### Task 7: Full Style Validation and Visual Baselines
+### Task 8: Full Style Validation and Visual Baselines
 
 **Files:**
 - Modify only after visual approval: affected files under `tests/e2e/visual.spec.ts-snapshots/win32/` and `tests/e2e/visual.spec.ts-snapshots/linux/`.
@@ -846,11 +1060,11 @@ Expected: every command exits `0`; worktree contains no uncommitted implementati
 
 ---
 
-### Task 8: Publish Style Changes, Sync Blog, and Verify Production
+### Task 9: Publish Style Changes, Sync Blog, and Verify Production
 
 **Files:**
 - Reuse the style implementation commits without copying `src/content/posts/**`, real images, `src/config/site.ts`, `src/pages/about.astro`, `deploy/**`, Docker files, or production workflows from style.
-- Modify blog equivalents of the implementation files listed in Tasks 1–6.
+- Modify blog equivalents of the implementation files listed in Tasks 1–7.
 - Modify blog visual snapshots only after inspecting blog-native images and content.
 
 **Interfaces:**
@@ -890,6 +1104,7 @@ git -C D:/seRver/apps/blog/.worktrees/editorial-motion log --reverse --format="%
 Cherry-pick commits whose subjects are:
 
 ```text
+feat: add custom ink-line icon language
 feat: add native editorial page transitions
 feat: add progressive reveal initializer
 feat: orchestrate homepage and article entrances
@@ -965,6 +1180,8 @@ Confirm the production diff contains no scene curtain, diagonal wipe, generated 
 
 ## Final Acceptance Checklist
 
+- [ ] Four original currentColor domain SVGs render before A2 motion is introduced.
+- [ ] Home section, archive and tag headings use only the existing Lucide integration.
 - [ ] Native same-origin MPA transition is enabled without `ClientRouter`.
 - [ ] A2 homepage, archive and article scopes match the approved design.
 - [ ] Scroll reveal runs once and never hides content when APIs are unavailable.
