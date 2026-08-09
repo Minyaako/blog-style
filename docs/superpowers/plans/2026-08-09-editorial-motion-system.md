@@ -25,8 +25,6 @@
 - Create `src/styles/motion.css`: 页面转场、揭示状态、目录/筛选/图标共享动效和 reduced-motion 降级。
 - Create `src/scripts/motion.ts`: 暴露 `initRevealMotion(root?: ParentNode): void`，负责幂等初始化滚动揭示。
 - Create `src/components/DomainIcon.astro`: 以内联 `currentColor` SVG 封装四枚原创领域图标。
-- Create `tests/unit/icon-system.test.ts`: 验证领域图标接口、几何约束和 Lucide allowlist。
-- Create `tests/unit/motion-source.test.ts`: 验证共享 token、MPA opt-in、渐进增强选择器和无动画降级存在。
 - Create `tests/e2e/motion.spec.ts`: 验证揭示、筛选、目录、主题图标和 reduced-motion 行为。
 - Modify `src/styles/tokens.css`: 增加统一动效 token。
 - Modify `src/styles/global.css`: 引入 `motion.css`，保留现有全局 reduced-motion 兜底。
@@ -50,7 +48,6 @@
 
 **Files:**
 - Create: `src/components/DomainIcon.astro`
-- Create: `tests/unit/icon-system.test.ts`
 - Modify: `src/components/DomainGrid.astro`
 - Modify: `src/components/LatestPosts.astro`
 - Modify: `src/pages/archives/index.astro`
@@ -64,46 +61,13 @@
 - Produces decorative inline SVGs with `data-domain-icon="academic|engineering|life|games"`, `aria-hidden="true"`, `focusable="false"`, `viewBox="0 0 64 64"`, and `currentColor`.
 - Utility heading icons continue through `AppIcon.astro` and the existing Astro Icon integration.
 
-- [ ] **Step 1: Write the failing icon-system unit test**
+- [ ] **Step 1: Add browser assertions first and verify RED**
 
-```ts
-import { readFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
-import { describe, expect, it } from 'vitest'
+Add the Step 7 Playwright assertions to `home.spec.ts` and `listings.spec.ts`, then run them before implementation.
 
-const root = fileURLToPath(new URL('../..', import.meta.url))
-const read = (path: string) => readFileSync(`${root}/${path}`, 'utf8')
+Run: `pnpm exec playwright test tests/e2e/home.spec.ts tests/e2e/listings.spec.ts --project=desktop`
 
-describe('icon system', () => {
-  it('defines all four currentColor domain icons in one component', () => {
-    const source = read('src/components/DomainIcon.astro')
-    for (const domain of ['academic', 'engineering', 'life', 'games']) {
-      expect(source).toContain(`domain === '${domain}'`)
-    }
-    expect(source).toContain('viewBox="0 0 64 64"')
-    expect(source).toContain('stroke="currentColor"')
-    expect(source).toContain('stroke-width="1.75"')
-    expect(source).toContain('aria-hidden="true"')
-  })
-
-  it('uses the existing icon integration for utility headings', () => {
-    const config = read('astro.config.mjs')
-    for (const name of ['archive', 'book-open', 'shapes', 'tags']) {
-      expect(config).toContain(`'${name}'`)
-    }
-    expect(read('src/components/DomainGrid.astro')).toContain('lucide:shapes')
-    expect(read('src/components/LatestPosts.astro')).toContain('lucide:book-open')
-    expect(read('src/pages/archives/index.astro')).toContain('lucide:archive')
-    expect(read('src/pages/tags/index.astro')).toContain('lucide:tags')
-  })
-})
-```
-
-- [ ] **Step 2: Run the test and verify RED**
-
-Run: `pnpm exec vitest run tests/unit/icon-system.test.ts`
-
-Expected: FAIL because `DomainIcon.astro` and the new allowlist entries do not exist.
+Expected: FAIL because the domain SVGs and decorative utility heading icons do not exist.
 
 - [ ] **Step 3: Implement the four-domain component**
 
@@ -213,7 +177,7 @@ Use `display: inline-flex`, `align-items: center`, and `gap: var(--space-2)`; al
 lucide: ['archive', 'book-open', 'chevron-down', 'external-link', 'house', 'moon', 'rss', 'search', 'shapes', 'sun', 'tags']
 ```
 
-- [ ] **Step 7: Add browser assertions**
+- [ ] **Step 7: Complete browser assertions**
 
 ```ts
 test('homepage renders one decorative vector icon per domain', async ({ page }) => {
@@ -242,7 +206,6 @@ test('archive and tag pages keep decorative utility icons out of the heading out
 Run:
 
 ```powershell
-pnpm exec vitest run tests/unit/icon-system.test.ts
 pnpm exec playwright test tests/e2e/home.spec.ts tests/e2e/listings.spec.ts tests/e2e/accessibility.spec.ts --project=desktop
 ```
 
@@ -251,7 +214,7 @@ Expected: all selected tests PASS, each page retains one semantic `h1`, and Axe 
 - [ ] **Step 9: Commit the icon foundation before motion work**
 
 ```powershell
-git add src/components/DomainIcon.astro src/components/DomainGrid.astro src/components/LatestPosts.astro src/pages/archives/index.astro src/pages/tags/index.astro astro.config.mjs tests/unit/icon-system.test.ts tests/e2e/home.spec.ts tests/e2e/listings.spec.ts
+git add src/components/DomainIcon.astro src/components/DomainGrid.astro src/components/LatestPosts.astro src/pages/archives/index.astro src/pages/tags/index.astro astro.config.mjs tests/e2e/home.spec.ts tests/e2e/listings.spec.ts
 git commit -m "feat: add custom ink-line icon language"
 ```
 
@@ -261,7 +224,7 @@ git commit -m "feat: add custom ink-line icon language"
 
 **Files:**
 - Create: `src/styles/motion.css`
-- Create: `tests/unit/motion-source.test.ts`
+- Create: `tests/e2e/motion.spec.ts`
 - Modify: `src/styles/tokens.css`
 - Modify: `src/styles/global.css`
 
@@ -270,46 +233,37 @@ git commit -m "feat: add custom ink-line icon language"
 - Produces global selectors for `.page-main`, `[data-motion-reveal]`, `[data-motion-state]`, `.motion-arrow`, and reduced-motion.
 - Later tasks consume `data-motion-reveal`, `data-motion-state`, and `--motion-order`.
 
-- [ ] **Step 1: Write the failing source-contract test**
+- [ ] **Step 1: Write the failing browser behavior test**
 
 ```ts
-import { readFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
-import { describe, expect, it } from 'vitest'
+import { expect, test } from '@playwright/test'
 
-const root = fileURLToPath(new URL('../..', import.meta.url))
-const read = (path: string) => readFileSync(`${root}/${path}`, 'utf8')
-
-describe('motion foundation', () => {
-  it('defines shared timing tokens', () => {
-    const tokens = read('src/styles/tokens.css')
-    expect(tokens).toContain('--duration-micro: 200ms')
-    expect(tokens).toContain('--duration-enter: 260ms')
-    expect(tokens).toContain('--duration-page: 320ms')
-    expect(tokens).toContain('--stagger-step: 55ms')
-    expect(tokens).toContain('--ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1)')
+test('motion foundation exposes computed timing tokens and page scope', async ({ page }) => {
+  await page.goto('/')
+  const values = await page.locator('html').evaluate((root) => {
+    const styles = getComputedStyle(root)
+    return {
+      micro: styles.getPropertyValue('--duration-micro').trim(),
+      enter: styles.getPropertyValue('--duration-enter').trim(),
+      page: styles.getPropertyValue('--duration-page').trim(),
+      stagger: styles.getPropertyValue('--stagger-step').trim(),
+      ease: styles.getPropertyValue('--ease-standard').trim(),
+      scope: getComputedStyle(document.querySelector('.page-main')!).viewTransitionName,
+    }
   })
 
-  it('opts into native MPA transitions with a reduced-motion fallback', () => {
-    const motion = read('src/styles/motion.css')
-    expect(motion).toContain('@view-transition')
-    expect(motion).toContain('navigation: auto')
-    expect(motion).toContain('::view-transition-old(page-content)')
-    expect(motion).toContain('::view-transition-new(page-content)')
-    expect(motion).toContain('@media (prefers-reduced-motion: reduce)')
-  })
-
-  it('loads the motion layer from global CSS', () => {
-    expect(read('src/styles/global.css')).toContain("@import './motion.css' layer(components)")
+  expect(values).toEqual({
+    micro: '200ms', enter: '260ms', page: '320ms', stagger: '55ms',
+    ease: 'cubic-bezier(0.2, 0.8, 0.2, 1)', scope: 'page-content',
   })
 })
 ```
 
 - [ ] **Step 2: Run the test and verify RED**
 
-Run: `pnpm exec vitest run tests/unit/motion-source.test.ts`
+Run: `pnpm exec playwright test tests/e2e/motion.spec.ts --project=desktop`
 
-Expected: FAIL because `src/styles/motion.css` and the new token names do not exist.
+Expected: FAIL because the computed token values and page transition scope do not exist.
 
 - [ ] **Step 3: Add the shared tokens**
 
@@ -402,52 +356,72 @@ Add after the prose import in `src/styles/global.css`:
 @import './motion.css' layer(components);
 ```
 
-- [ ] **Step 6: Run the focused and full unit tests**
+- [ ] **Step 6: Run the focused browser test and full unit tests**
 
-Run: `pnpm exec vitest run tests/unit/motion-source.test.ts && pnpm test:unit`
+Run: `pnpm exec playwright test tests/e2e/motion.spec.ts --project=desktop && pnpm test:unit`
 
-Expected: the focused file and all existing unit tests PASS.
+Expected: the computed styles and all existing unit tests PASS.
 
 - [ ] **Step 7: Commit the foundation**
 
 ```powershell
-git add src/styles/tokens.css src/styles/global.css src/styles/motion.css tests/unit/motion-source.test.ts
+git add src/styles/tokens.css src/styles/global.css src/styles/motion.css tests/e2e/motion.spec.ts
 git commit -m "feat: add native editorial page transitions"
 ```
 
 ---
 
-### Task 3: Progressive Reveal Initializer
+### Task 3: Progressive Reveal and A2 Entrances
 
 **Files:**
 - Create: `src/scripts/motion.ts`
 - Modify: `src/layouts/BaseLayout.astro`
-- Modify: `tests/unit/motion-source.test.ts`
+- Modify: `src/components/ProfileStrip.astro`
+- Modify: `src/components/DomainGrid.astro`
+- Modify: `src/components/LatestPosts.astro`
+- Modify: `src/layouts/ArticleLayout.astro`
+- Modify: `tests/e2e/motion.spec.ts`
 
 **Interfaces:**
 - Produces `initRevealMotion(root: ParentNode = document): void`.
-- Consumes elements matching `[data-motion-reveal]`.
-- Sets `data-motion-initialized="true"` exactly once and `data-motion-state="pending" | "visible"`.
+- Consumes elements matching `[data-motion-reveal]` and initializes each exactly once.
+- Produces homepage reveal order `0`, `1`, `2`, one article-header reveal unit, and `.motion-arrow` spans.
 
-- [ ] **Step 1: Extend the failing source-contract test**
+- [ ] **Step 1: Write failing browser tests for the real A2 scopes**
 
 ```ts
-it('initializes reveal motion progressively and idempotently', () => {
-  const script = read('src/scripts/motion.ts')
-  expect(script).toContain('export function initRevealMotion')
-  expect(script).toContain("[data-motion-reveal]")
-  expect(script).toContain("motionInitialized")
-  expect(script).toContain("prefers-reduced-motion: reduce")
-  expect(script).toContain("IntersectionObserver")
-  expect(read('src/layouts/BaseLayout.astro')).toContain('initRevealMotion()')
+test('homepage reveals the A2 modules once in order', async ({ page }) => {
+  await page.goto('/')
+  const modules = page.locator('[data-motion-reveal]')
+  await expect(modules).toHaveCount(3)
+  for (let index = 0; index < 3; index += 1) {
+    const module = modules.nth(index)
+    await module.scrollIntoViewIfNeeded()
+    await expect(module).toHaveAttribute('data-motion-state', 'visible')
+    await expect(module).toHaveAttribute('data-motion-initialized', 'true')
+    await expect(module).toHaveCSS('--motion-order', String(index))
+  }
+})
+
+test('article motion is limited to the header', async ({ page }) => {
+  await page.goto('/posts/astro-content-architecture')
+  const header = page.locator('.article-header[data-motion-reveal]')
+  await expect(header).toHaveAttribute('data-motion-state', 'visible')
+  await expect(page.locator('.prose[data-motion-reveal]')).toHaveCount(0)
+})
+
+test('reduced motion keeps A2 content visible', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  await expect(page.locator('[data-motion-reveal][data-motion-state="visible"]')).toHaveCount(3)
 })
 ```
 
-- [ ] **Step 2: Run the focused test and verify RED**
+- [ ] **Step 2: Run the tests and verify RED**
 
-Run: `pnpm exec vitest run tests/unit/motion-source.test.ts`
+Run: `pnpm exec playwright test tests/e2e/motion.spec.ts --project=desktop`
 
-Expected: FAIL because `src/scripts/motion.ts` is missing.
+Expected: FAIL because no real homepage or article modules carry reveal behavior.
 
 - [ ] **Step 3: Implement the initializer**
 
@@ -501,74 +475,7 @@ Add before `</body>` in `BaseLayout.astro`:
 </script>
 ```
 
-- [ ] **Step 5: Run type and unit checks**
-
-Run: `pnpm check && pnpm exec vitest run tests/unit/motion-source.test.ts`
-
-Expected: zero Astro errors and the focused test PASS.
-
-- [ ] **Step 6: Commit the initializer**
-
-```powershell
-git add src/scripts/motion.ts src/layouts/BaseLayout.astro tests/unit/motion-source.test.ts
-git commit -m "feat: add progressive reveal initializer"
-```
-
----
-
-### Task 4: Homepage and Article A2 Entrances
-
-**Files:**
-- Modify: `src/components/ProfileStrip.astro`
-- Modify: `src/components/DomainGrid.astro`
-- Modify: `src/components/LatestPosts.astro`
-- Modify: `src/layouts/ArticleLayout.astro`
-- Create: `tests/e2e/motion.spec.ts`
-
-**Interfaces:**
-- Consumes `data-motion-reveal`, `data-motion-state`, and numeric CSS variable `--motion-order`.
-- Produces homepage reveal order `0`, `1`, `2` and one article-header reveal unit.
-- Produces `.motion-arrow` spans for existing textual arrows.
-
-- [ ] **Step 1: Write failing browser tests for A2 scopes**
-
-```ts
-import { expect, test } from '@playwright/test'
-
-test('homepage reveals the A2 modules once in order', async ({ page }) => {
-  await page.goto('/')
-  const modules = page.locator('[data-motion-reveal]')
-  await expect(modules).toHaveCount(3)
-
-  for (let index = 0; index < 3; index += 1) {
-    const module = modules.nth(index)
-    await module.scrollIntoViewIfNeeded()
-    await expect(module).toHaveAttribute('data-motion-state', 'visible')
-    await expect(module).toHaveCSS('--motion-order', String(index))
-  }
-})
-
-test('article motion is limited to the header', async ({ page }) => {
-  await page.goto('/posts/astro-content-architecture')
-  const header = page.locator('.article-header[data-motion-reveal]')
-  await expect(header).toHaveAttribute('data-motion-state', 'visible')
-  await expect(page.locator('.prose[data-motion-reveal]')).toHaveCount(0)
-})
-
-test('reduced motion keeps A2 content visible', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.goto('/')
-  await expect(page.locator('[data-motion-reveal][data-motion-state="visible"]')).toHaveCount(3)
-})
-```
-
-- [ ] **Step 2: Run the new tests and verify RED**
-
-Run: `pnpm exec playwright test tests/e2e/motion.spec.ts --project=desktop`
-
-Expected: FAIL because no page modules carry `data-motion-reveal`.
-
-- [ ] **Step 3: Mark the homepage modules**
+- [ ] **Step 5: Mark the homepage modules**
 
 Use the same declaration pattern on each component root:
 
@@ -587,7 +494,7 @@ Use `--motion-order: 1` on `.domain-section` and `--motion-order: 2` on `.latest
 <span class="motion-arrow" aria-hidden="true">→</span>
 ```
 
-- [ ] **Step 4: Mark only the article header**
+- [ ] **Step 6: Mark only the article header**
 
 ```astro
 <header class="article-header" data-motion-reveal style="--motion-order: 0">
@@ -599,22 +506,22 @@ Use `--motion-order: 1` on `.domain-section` and `--motion-order: 2` on `.latest
 
 Do not add reveal attributes to `.cover`, `.prose`, code, math, related posts, pagination, or comments.
 
-- [ ] **Step 5: Run focused browser and accessibility checks**
+- [ ] **Step 7: Run focused browser, type and accessibility checks**
 
-Run: `pnpm exec playwright test tests/e2e/motion.spec.ts tests/e2e/home.spec.ts tests/e2e/article.spec.ts tests/e2e/accessibility.spec.ts --project=desktop`
+Run: `pnpm check && pnpm exec playwright test tests/e2e/motion.spec.ts tests/e2e/home.spec.ts tests/e2e/article.spec.ts tests/e2e/accessibility.spec.ts --project=desktop`
 
 Expected: all selected tests PASS with no serious or critical Axe violations.
 
-- [ ] **Step 6: Commit A2 entrances**
+- [ ] **Step 8: Commit progressive A2 entrances**
 
 ```powershell
-git add src/components/ProfileStrip.astro src/components/DomainGrid.astro src/components/LatestPosts.astro src/layouts/ArticleLayout.astro tests/e2e/motion.spec.ts
-git commit -m "feat: orchestrate homepage and article entrances"
+git add src/scripts/motion.ts src/layouts/BaseLayout.astro src/components/ProfileStrip.astro src/components/DomainGrid.astro src/components/LatestPosts.astro src/layouts/ArticleLayout.astro tests/e2e/motion.spec.ts
+git commit -m "feat: orchestrate progressive content entrances"
 ```
 
 ---
 
-### Task 5: Archive Reveal and Filter Feedback
+### Task 4: Archive Reveal and Filter Feedback
 
 **Files:**
 - Modify: `src/components/PostCard.astro`
@@ -767,7 +674,7 @@ git commit -m "feat: animate archive reveal and filtering"
 
 ---
 
-### Task 6: Accessible Table of Contents Indicator
+### Task 5: Accessible Table of Contents Indicator
 
 **Files:**
 - Modify: `src/components/TableOfContents.astro`
@@ -897,7 +804,7 @@ git commit -m "feat: track article sections in the toc"
 
 ---
 
-### Task 7: Theme Icon and Link Micro-feedback
+### Task 6: Theme Icon and Link Micro-feedback
 
 **Files:**
 - Modify: `src/components/ThemeToggle.astro`
@@ -979,7 +886,7 @@ git commit -m "feat: refine theme and link microinteractions"
 
 ---
 
-### Task 8: Full Style Validation and Visual Baselines
+### Task 7: Full Style Validation and Visual Baselines
 
 **Files:**
 - Modify only after visual approval: affected files under `tests/e2e/visual.spec.ts-snapshots/win32/` and `tests/e2e/visual.spec.ts-snapshots/linux/`.
@@ -1060,11 +967,11 @@ Expected: every command exits `0`; worktree contains no uncommitted implementati
 
 ---
 
-### Task 9: Publish Style Changes, Sync Blog, and Verify Production
+### Task 8: Publish Style Changes, Sync Blog, and Verify Production
 
 **Files:**
 - Reuse the style implementation commits without copying `src/content/posts/**`, real images, `src/config/site.ts`, `src/pages/about.astro`, `deploy/**`, Docker files, or production workflows from style.
-- Modify blog equivalents of the implementation files listed in Tasks 1–7.
+- Modify blog equivalents of the implementation files listed in Tasks 1–6.
 - Modify blog visual snapshots only after inspecting blog-native images and content.
 
 **Interfaces:**
@@ -1106,8 +1013,7 @@ Cherry-pick commits whose subjects are:
 ```text
 feat: add custom ink-line icon language
 feat: add native editorial page transitions
-feat: add progressive reveal initializer
-feat: orchestrate homepage and article entrances
+feat: orchestrate progressive content entrances
 feat: animate archive reveal and filtering
 feat: track article sections in the toc
 feat: refine theme and link microinteractions
