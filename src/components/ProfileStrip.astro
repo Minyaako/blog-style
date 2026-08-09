@@ -3,7 +3,7 @@ import { SITE } from '../config/site'
 import AppIcon from './AppIcon.astro'
 ---
 
-<section class="profile-strip" aria-labelledby="profile-name">
+<section class="profile-strip" aria-labelledby="profile-name" data-motion-reveal style="--motion-order: 0">
   <img class="avatar" src={SITE.avatar} alt={`${SITE.name} 头像`} width="200" height="200" />
   <div class="identity">
     <div class="name-row">
