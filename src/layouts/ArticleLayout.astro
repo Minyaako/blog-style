@@ -19,7 +19,7 @@ const tagSearchTerms = tags.flatMap((tag) => [tag.label, tag.id, ...tag.aliases]
 <BaseLayout title={data.title} description={safeDescription} image={data.contentWarning.type === 'none' ? data.cover?.url : undefined}>
   {protectedPage && <ContentWarningDialog pageKey={data.id} message={data.contentWarning.message} returnHref={`/domains/${data.domain}`} />}
   <article class="article" data-domain={data.domain}>
-    <header class="article-header"><ArticleMeta data={data} minutes={minutes} /><h1>{data.title}</h1><p class="dek">{data.description}</p></header>
+    <header class="article-header" data-motion-reveal style="--motion-order: 0"><ArticleMeta data={data} minutes={minutes} /><h1>{data.title}</h1><p class="dek">{data.description}</p></header>
     {data.cover && <figure class="cover"><img src={data.cover.url} alt={data.cover.alt} width="1200" height="630" /><figcaption>图：{data.cover.credit}</figcaption></figure>}
     <div class="article-grid"><aside class="toc-column"><TableOfContents headings={headings} /></aside><div class="prose" data-pagefind-body={!protectedPage ? true : undefined} data-pagefind-ignore={protectedPage ? true : undefined}>{!protectedPage && <p class="sr-only">标签关键词：{tagSearchTerms}</p>}<slot /></div></div>
     <ContentNotice data={data} />
