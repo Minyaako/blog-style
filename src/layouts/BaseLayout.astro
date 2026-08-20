@@ -52,6 +52,7 @@ const socialImage = image ? new URL(image, SITE.origin) : undefined
     <title>{pageTitle}</title>
     <script is:inline>
       (() => {
+        document.documentElement.classList.add('js')
         const stored = localStorage.getItem('astro-blog-style-theme')
         const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches
         document.documentElement.dataset.theme = stored === 'dark' || stored === 'light'

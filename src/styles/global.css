@@ -42,6 +42,10 @@
 }
 
 @layer components {
+  [data-warning-accept] { display: none; }
+  .js [data-warning-accept] { display: inline-flex; align-items: center; }
+  .js [data-moment-card]:not([data-warning-accepted]) [data-moment-warning] + [data-moment-protected-content] { display: none; }
+
   .skip-link {
     position: fixed;
     inset: var(--space-3) auto auto var(--space-3);

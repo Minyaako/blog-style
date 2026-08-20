@@ -22,7 +22,6 @@ export function initMomentGalleries(root: ParentNode = document): () => void {
     gallery.dataset.galleryInitialized = 'true'
     gallery.dataset.galleryEnhanced = 'true'
     gallery.dataset.galleryView = 'stage'
-    gallery.tabIndex = 0
 
     const stage = gallery.querySelector<HTMLButtonElement>('[data-gallery-stage]')
     const stageImage = stage?.querySelector<HTMLImageElement>('img')
@@ -97,6 +96,8 @@ export function initMomentGalleries(root: ParentNode = document): () => void {
       const source = sourceImages[current]
       dialogImage.src = source.src
       dialogImage.alt = source.alt
+      dialogImage.width = source.width
+      dialogImage.height = source.height
       dialog.showModal()
       closeButton?.focus()
     })

@@ -53,14 +53,15 @@ test('gallery supports selection, view switching, lightbox focus return, and whe
   await expect(stage.locator('img')).toHaveAttribute('alt', '湿润路面上的招牌倒影')
   await expect(thumbs.nth(1)).toHaveAttribute('aria-current', 'true')
 
-  await gallery.focus()
+  await expect(gallery).not.toHaveAttribute('tabindex')
+  await stage.focus()
   await page.keyboard.press('ArrowLeft')
   await expect(stage.locator('img')).toHaveAttribute('alt', '雨幕中的旧街路灯')
 
   await gallery.dispatchEvent('pointerdown', { pointerId: 1, clientX: 220, clientY: 100 })
   await gallery.dispatchEvent('pointerup', { pointerId: 1, clientX: 120, clientY: 100 })
   await expect(stage.locator('img')).toHaveAttribute('alt', '湿润路面上的招牌倒影')
-  await gallery.focus()
+  await stage.focus()
   await page.keyboard.press('ArrowLeft')
 
   const consumedForward = await gallery.evaluate((element) => !element.dispatchEvent(new WheelEvent('wheel', { deltaY: 40, cancelable: true })))
@@ -73,10 +74,29 @@ test('gallery supports selection, view switching, lightbox focus return, and whe
   await expect(gallery.locator('[data-gallery-grid]')).toBeVisible()
   await expect(stage).toBeHidden()
   await gallery.getByRole('button', { name: '单张' }).click()
+  await gallery.locator('[data-gallery-grid] img').nth(1).evaluate((image) => {
+    image.setAttribute('width', '900')
+    image.setAttribute('height', '1200')
+  })
+  await thumbs.nth(1).click()
   await stage.click()
-  await expect(gallery.locator('dialog[data-gallery-lightbox]')).toBeVisible()
+  const lightbox = gallery.locator('dialog[data-gallery-lightbox]')
+  await expect(lightbox).toBeVisible()
+  await expect(lightbox.locator('img')).toHaveAttribute('width', '900')
+  await expect(lightbox.locator('img')).toHaveAttribute('height', '1200')
   await page.keyboard.press('Escape')
   await expect(stage).toBeFocused()
+})
+
+test('content warning remains readable without JavaScript and exposes no dead action', async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false })
+  const page = await context.newPage()
+  await page.goto('/moments')
+  const protectedCard = page.locator('[data-moment-card]').first()
+  await expect(protectedCard.locator('[data-moment-warning]')).toBeVisible()
+  await expect(protectedCard.locator('[data-moment-protected-content]')).toBeVisible()
+  await expect(protectedCard.getByRole('button', { name: '显示这条动态' })).toBeHidden()
+  await context.close()
 })
 
 test('gallery motion becomes effectively instant for reduced-motion users', async ({ page }) => {
@@ -128,6 +148,32 @@ test('stream appends the intercepted next page once and records restorable histo
   await page.locator('a[href="/moments/20260813-191500-4c8d029a"]').click()
   await page.goBack()
   await expect(page.locator('[data-moment-id="20260731-120000-aaaaaaaa"]')).toHaveCount(1)
+})
+
+test('stream reconstructs saved pages before restoring the captured scroll position', async ({ page }) => {
+  let pageTwoRequests = 0
+  await page.route('**/moments', async (route) => {
+    const response = await route.fetch()
+    const body = (await response.text()).replace(
+      '</main>',
+      '<div style="height:3000px"></div><a data-next-page href="/moments/page/2">加载下一页</a></main>'
+    )
+    await route.fulfill({ response, body })
+  })
+  await page.route('**/moments/page/2', (route) => {
+    pageTwoRequests += 1
+    return route.fulfill({
+      contentType: 'text/html',
+      body: '<div data-moment-page-items><article data-moment-card data-moment-id="20260731-120000-bbbbbbbb"><div style="height:600px">恢复的动态</div></article></div>'
+    })
+  })
+  await page.goto('/moments')
+  await page.evaluate(() => history.replaceState({ momentStream: { pages: ['/moments/page/2'], scrollY: 240 } }, ''))
+  await page.reload()
+
+  await expect(page.getByText('恢复的动态')).toBeVisible()
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(240)
+  expect(pageTwoRequests).toBe(1)
 })
 
 test('an appended protected moment receives isolated warning behavior', async ({ page }) => {

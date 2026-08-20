@@ -77,6 +77,8 @@ export function initMomentStream(root: ParentNode = document, afterAppend?: (fra
   let next = root.querySelector<HTMLAnchorElement>('[data-next-page]')
   if (!stream || !items || !next || stream.dataset.streamInitialized === 'true') return () => undefined
   stream.dataset.streamInitialized = 'true'
+  const previousScrollRestoration = history.scrollRestoration
+  history.scrollRestoration = 'manual'
 
   const status = document.createElement('p')
   status.className = 'moment-stream-status'
@@ -89,9 +91,9 @@ export function initMomentStream(root: ParentNode = document, afterAppend?: (fra
     ? [...history.state.momentStream.pages]
     : []
 
-  const saveState = () => history.replaceState({
+  const saveState = (scrollY = window.scrollY) => history.replaceState({
     ...history.state,
-    momentStream: { pages: loadedPages, scrollY: window.scrollY }
+    momentStream: { pages: loadedPages, scrollY }
   }, '')
   const onScroll = () => saveState()
   window.addEventListener('scroll', onScroll, { passive: true })
@@ -146,14 +148,29 @@ export function initMomentStream(root: ParentNode = document, afterAppend?: (fra
         if (entries.some((entry) => entry.isIntersecting)) void loadNext()
       }, { rootMargin: '100% 0px' })
     : undefined
-  if (observer) observer.observe(next)
-
   const restore = async () => {
-    if (loadedPages.length === 0) return
-    const pages = [...loadedPages]
-    loadedPages.length = 0
-    for (const href of pages) await appendPage(href)
-    requestAnimationFrame(() => window.scrollTo(0, history.state?.momentStream?.scrollY ?? 0))
+    const targetScrollY = history.state?.momentStream?.scrollY ?? 0
+    observer?.disconnect()
+    if (loadedPages.length > 0) {
+      loading = true
+      const pages = [...loadedPages]
+      loadedPages.length = 0
+      try {
+        for (const href of pages) await appendPage(href)
+      } catch {
+        stopped = true
+        status.textContent = '恢复动态失败，请使用下方链接继续。'
+        if (next) next.hidden = false
+      } finally {
+        loading = false
+      }
+    }
+    saveState(targetScrollY)
+    requestAnimationFrame(() => {
+      document.documentElement.scrollTop = targetScrollY
+      document.body.scrollTop = targetScrollY
+      if (observer && next && !stopped) observer.observe(next)
+    })
   }
   window.addEventListener('pageshow', restore, { once: true })
 
@@ -161,6 +178,7 @@ export function initMomentStream(root: ParentNode = document, afterAppend?: (fra
     observer?.disconnect()
     window.removeEventListener('scroll', onScroll)
     window.removeEventListener('pageshow', restore)
+    history.scrollRestoration = previousScrollRestoration
     delete stream.dataset.streamInitialized
   }
 }

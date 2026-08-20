@@ -10,17 +10,23 @@ export function initMomentWarnings(root: ParentNode = document): () => void {
     if (!content || !warning || !action || !id) return
     const storageKey = `minyako-warning:${id}`
     const accepted = sessionStorage.getItem(storageKey) === 'accepted'
+    if (accepted) card.dataset.warningAccepted = 'true'
+    else delete card.dataset.warningAccepted
     content.hidden = !accepted
     warning.hidden = accepted
     const accept = () => {
       sessionStorage.setItem(storageKey, 'accepted')
+      card.dataset.warningAccepted = 'true'
       content.hidden = false
       warning.hidden = true
       content.tabIndex = -1
       content.focus({ preventScroll: true })
     }
     action.addEventListener('click', accept)
-    cleanups.push(() => action.removeEventListener('click', accept))
+    cleanups.push(() => {
+      action.removeEventListener('click', accept)
+      delete card.dataset.warningInitialized
+    })
   })
   return () => cleanups.forEach((cleanup) => cleanup())
 }
