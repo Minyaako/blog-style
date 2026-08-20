@@ -13,6 +13,7 @@ export interface MomentListItem {
   publishedAt: Date
   tags: string[]
   pinned?: boolean
+  contentWarning?: string
   bodyHtml: string
   images: MomentImageFixture[]
 }
@@ -42,6 +43,7 @@ export function createMomentFixture(overrides: Partial<MomentListItem> = {}): Mo
         height: 800
       }
     ],
+    contentWarning: '这条动态包含快速闪动的城市夜景图片。',
     ...overrides
   }
 }
@@ -53,6 +55,7 @@ export const momentFixtures: MomentListItem[] = [
     title: undefined,
     publishedAt: new Date('2026-08-13T19:15:00+08:00'),
     tags: ['随手记'],
+    contentWarning: undefined,
     bodyHtml: '<p>傍晚买到一颗很甜的桃子。短暂、普通，但值得记住。</p>',
     images: []
   })
