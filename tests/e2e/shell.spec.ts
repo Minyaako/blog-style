@@ -20,7 +20,7 @@ test('small features menu supports pointer activation and navigation', async ({ 
   await trigger.click()
   await expect(trigger).toHaveAttribute('aria-expanded', 'true')
   await menu.getByRole('link', { name: '榜单' }).click()
-  await expect(page).toHaveURL(/\/rankings$/)
+  await expect(page).toHaveURL(/\/ranking$/)
 })
 
 test('small features menu opens from the keyboard and Escape restores focus', async ({ page }) => {

@@ -9,7 +9,8 @@ const routes = {
   about: '/about',
   moments: '/moments',
   momentDetail: '/moments/20260814-223601-a7c31e4f',
-  rankings: '/rankings',
+  ranking: '/ranking',
+  rankingDetail: '/ranking/visual-novels',
   notFound: '/404'
 }
 
