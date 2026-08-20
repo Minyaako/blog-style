@@ -87,6 +87,7 @@ export function initMomentStream(root: ParentNode = document, afterAppend?: (fra
   next.before(status)
   let loading = false
   let stopped = false
+  let restoreTimer: number | undefined
   const loadedPages: string[] = Array.isArray(history.state?.momentStream?.pages)
     ? [...history.state.momentStream.pages]
     : []
@@ -96,7 +97,9 @@ export function initMomentStream(root: ParentNode = document, afterAppend?: (fra
     momentStream: { pages: loadedPages, scrollY }
   }, '')
   const onScroll = () => saveState()
+  const onPageHide = () => saveState()
   window.addEventListener('scroll', onScroll, { passive: true })
+  window.addEventListener('pagehide', onPageHide)
 
   const appendPage = async (href: string, record = true) => {
     const response = await fetch(href)
@@ -148,10 +151,10 @@ export function initMomentStream(root: ParentNode = document, afterAppend?: (fra
         if (entries.some((entry) => entry.isIntersecting)) void loadNext()
       }, { rootMargin: '100% 0px' })
     : undefined
-  const restore = async () => {
+  const restore = async (event: PageTransitionEvent) => {
     const targetScrollY = history.state?.momentStream?.scrollY ?? 0
     observer?.disconnect()
-    if (loadedPages.length > 0) {
+    if (!event.persisted && loadedPages.length > 0) {
       loading = true
       const pages = [...loadedPages]
       loadedPages.length = 0
@@ -166,17 +169,29 @@ export function initMomentStream(root: ParentNode = document, afterAppend?: (fra
       }
     }
     saveState(targetScrollY)
-    requestAnimationFrame(() => {
+    const restoreScroll = () => {
       document.documentElement.scrollTop = targetScrollY
       document.body.scrollTop = targetScrollY
+    }
+    restoreScroll()
+    requestAnimationFrame(() => {
+      restoreScroll()
+      if (restoreTimer) window.clearTimeout(restoreTimer)
+      if (event.persisted) {
+        // Some engines apply their BFCache scroll snapshot after `pageshow`.
+        // Reassert our serialized position once that restoration task settles.
+        restoreTimer = window.setTimeout(restoreScroll, 50)
+      }
       if (observer && next && !stopped) observer.observe(next)
     })
   }
-  window.addEventListener('pageshow', restore, { once: true })
+  window.addEventListener('pageshow', restore)
 
   return () => {
     observer?.disconnect()
+    if (restoreTimer) window.clearTimeout(restoreTimer)
     window.removeEventListener('scroll', onScroll)
+    window.removeEventListener('pagehide', onPageHide)
     window.removeEventListener('pageshow', restore)
     history.scrollRestoration = previousScrollRestoration
     delete stream.dataset.streamInitialized

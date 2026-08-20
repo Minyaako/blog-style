@@ -133,11 +133,13 @@ test('stream appends the intercepted next page once and records restorable histo
     const body = (await response.text()).replace('</main>', '<a data-next-page href="/moments/page/2">加载下一页</a></main>')
     await route.fulfill({ response, body })
   })
-  await page.route('**/moments/page/2', (route) => route.fulfill({
-    status: 200,
-    contentType: 'text/html',
-    body: '<div data-moment-page-items><h2 data-month-key="2026-07">2026年7月</h2><article data-moment-card data-moment-id="20260731-120000-aaaaaaaa"><p>从下一页追加的动态</p></article></div>'
-  }))
+  await page.route('**/moments/page/2', (route) => {
+    return route.fulfill({
+      status: 200,
+      contentType: 'text/html',
+      body: '<div data-moment-page-items><h2 data-month-key="2026-07">2026年7月</h2><article data-moment-card data-moment-id="20260731-120000-aaaaaaaa"><p>从下一页追加的动态</p></article></div>'
+    })
+  })
   await page.goto('/moments')
 
   const appended = page.locator('[data-moment-id="20260731-120000-aaaaaaaa"]')
@@ -148,6 +150,33 @@ test('stream appends the intercepted next page once and records restorable histo
   await page.locator('a[href="/moments/20260813-191500-4c8d029a"]').click()
   await page.goBack()
   await expect(page.locator('[data-moment-id="20260731-120000-aaaaaaaa"]')).toHaveCount(1)
+})
+
+test('persisted pageshow restores scroll without reconstructing the stream', async ({ page }) => {
+  let pageTwoRequests = 0
+  await page.route('**/moments', async (route) => {
+    const response = await route.fetch()
+    const body = (await response.text()).replace('</main>', '<a data-next-page href="/moments/page/2">加载下一页</a><div style="height:1200px"></div></main>')
+    await route.fulfill({ response, body })
+  })
+  await page.route('**/moments/page/2', (route) => {
+    pageTwoRequests += 1
+    return route.fulfill({
+      contentType: 'text/html',
+      body: '<div data-moment-page-items><article data-moment-card data-moment-id="persisted-moment"><p>已持久化的动态</p></article></div>'
+    })
+  })
+  await page.goto('/moments')
+  await expect(page.locator('[data-moment-id="persisted-moment"]')).toHaveCount(1)
+
+  await page.evaluate(() => {
+    document.documentElement.scrollTop = 0
+    history.replaceState({ ...history.state, momentStream: { ...history.state.momentStream, scrollY: 240 } }, '')
+    dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))
+  })
+
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(240)
+  expect(pageTwoRequests).toBe(1)
 })
 
 test('stream reconstructs saved pages before restoring the captured scroll position', async ({ page }) => {
