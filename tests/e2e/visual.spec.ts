@@ -7,6 +7,9 @@ const routes = {
   game: '/posts/visual-novel-memory',
   search: '/search',
   about: '/about',
+  moments: '/moments',
+  momentDetail: '/moments/20260814-223601-a7c31e4f',
+  rankings: '/rankings',
   notFound: '/404'
 }
 

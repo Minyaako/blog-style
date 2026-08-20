@@ -1,0 +1,26 @@
+---
+import type { GetStaticPaths } from 'astro'
+import MomentCard from '../../components/MomentCard.astro'
+import MomentLayout from '../../layouts/MomentLayout.astro'
+import { momentFixtures } from '../../lib/moment-fixtures'
+
+export const getStaticPaths = (() => momentFixtures.map((moment) => ({ params: { id: moment.id }, props: { moment } }))) satisfies GetStaticPaths
+const { moment } = Astro.props
+---
+
+<MomentLayout title="动态详情" description="这条记录的永久页面。" eyebrow="Permanent moment">
+  <div class="detail-shell">
+    <MomentCard moment={moment} detail />
+    <section id="comments" class="comment-slot" data-comment-slot aria-label="评论区">
+      <h2>评论</h2>
+      <p>评论组件将在正式博客中连接。</p>
+    </section>
+  </div>
+</MomentLayout>
+
+<style>
+  .detail-shell { max-width: 48rem; margin-inline: auto; }
+  .comment-slot { margin-top: var(--space-4); padding: var(--space-5) 0; border-top: 1px solid var(--border-strong); }
+  h2 { margin: 0 0 var(--space-2); font: 700 1.1rem/1.4 var(--font-display); }
+  p { margin: 0; color: var(--text-muted); }
+</style>
