@@ -3,8 +3,10 @@ import BaseLayout from '../layouts/BaseLayout.astro'
 import DomainGrid from '../components/DomainGrid.astro'
 import HeroBanner from '../components/HeroBanner.astro'
 import LatestPosts from '../components/LatestPosts.astro'
+import LatestMoments from '../components/LatestMoments.astro'
 import ProfileStrip from '../components/ProfileStrip.astro'
 import { getPublishedPosts, toPostCard } from '../lib/posts'
+import { momentFixtures } from '../lib/moment-fixtures'
 
 const posts = (await getPublishedPosts()).map(toPostCard)
 const featured = posts.find((post) => post.featured)
@@ -16,4 +18,5 @@ const ordered = featured ? [featured, ...posts.filter((post) => post.pageKey !==
   <ProfileStrip />
   <DomainGrid />
   <LatestPosts posts={ordered} />
+  <LatestMoments moments={momentFixtures} />
 </BaseLayout>

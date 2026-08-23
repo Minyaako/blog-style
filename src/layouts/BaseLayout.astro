@@ -52,6 +52,7 @@ const socialImage = image ? new URL(image, SITE.origin) : undefined
     <title>{pageTitle}</title>
     <script is:inline>
       (() => {
+        document.documentElement.classList.add('js')
         const stored = localStorage.getItem('astro-blog-style-theme')
         const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches
         document.documentElement.dataset.theme = stored === 'dark' || stored === 'light'
@@ -82,8 +83,18 @@ const socialImage = image ? new URL(image, SITE.origin) : undefined
     <script>
       import { initPageMotion } from '../scripts/page-motion'
       import { initRevealMotion } from '../scripts/motion'
+      import { initMomentGalleries } from '../scripts/moment-gallery'
+      import { initMomentStream } from '../scripts/moment-stream'
+      import { initMomentWarnings } from '../scripts/moment-warning'
       initPageMotion()
       initRevealMotion()
+      const initMomentEnhancements = (root: ParentNode = document) => {
+        initMomentGalleries(root)
+        initMomentWarnings(root)
+        initRevealMotion(root)
+      }
+      initMomentEnhancements()
+      initMomentStream(document, initMomentEnhancements)
     </script>
   </body>
 </html>

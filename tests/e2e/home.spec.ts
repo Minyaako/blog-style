@@ -10,6 +10,8 @@ test('homepage presents identity, four domains, and recent writing', async ({ pa
   }
 
   await expect(page.getByRole('heading', { name: '最新长文' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '最新动态' })).toBeVisible()
+  await expect(page.locator('[data-latest-moments] [data-moment-preview]')).toHaveCount(2)
 })
 
 test('homepage renders one decorative vector icon per domain', async ({ page }) => {
@@ -64,7 +66,7 @@ test('mobile identity and primary navigation fit the initial viewport', async ({
 
   const geometry = await page.evaluate(() => {
     const navigation = document.querySelector('.primary-nav')
-    const lastNavigationItem = document.querySelector('.nav-list li:last-child')?.getBoundingClientRect()
+    const lastNavigationItem = document.querySelector('.nav-list > li:last-of-type')?.getBoundingClientRect()
     const id = document.querySelector('.name-row span')?.getBoundingClientRect()
     return {
       navigationScrollWidth: navigation?.scrollWidth ?? Number.POSITIVE_INFINITY,
