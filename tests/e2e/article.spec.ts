@@ -9,10 +9,45 @@ test('technical article renders metadata, toc, code, and math', async ({ page })
   await expect(toc.locator('[data-toc-marker]')).toHaveAttribute('aria-hidden', 'true')
   await expect(toc.locator('[data-toc-link][aria-current="location"]')).toHaveCount(1)
   await expect(toc.locator('[data-toc-link]').first()).toHaveAttribute('href', /^#.+/)
-  await expect(page.locator('pre code').first()).toBeVisible()
+  const pre = page.locator('.prose pre').first()
+  await expect(pre).toHaveAttribute('data-language', /.+/)
+  expect(await pre.evaluate((node) => node.scrollWidth >= node.clientWidth)).toBe(true)
+  await expect(pre.locator('code')).toBeVisible()
   await expect(page.locator('.katex').first()).toBeVisible()
   await expect(page.locator('[data-page-key]')).toHaveAttribute('data-page-key', 'sample-engineering-architecture')
   await expect(page.getByRole('link', { name: '#Astro' })).toHaveAttribute('href', '/tags/astro')
+})
+
+test('prose keeps blockquotes accented and updates Shiki colors without reloading', async ({ page }) => {
+  await page.goto('/posts/embodied-ai-reading')
+  const quote = page.locator('.prose blockquote')
+  await expect(quote).toBeVisible()
+  await expect(quote).toHaveCSS('border-left-width', '3px')
+  await expect(quote).toHaveCSS('border-top-width', '0px')
+
+  await page.goto('/posts/astro-content-architecture')
+  const code = page.locator('.prose pre.astro-code').first()
+  const token = code.locator('span').first()
+  const lightColors = await Promise.all([
+    code.evaluate((node) => getComputedStyle(node).backgroundColor),
+    token.evaluate((node) => getComputedStyle(node).color)
+  ])
+
+  await page.getByRole('button', { name: '切换主题' }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await expect.poll(async () => Promise.all([
+    code.evaluate((node) => getComputedStyle(node).backgroundColor),
+    token.evaluate((node) => getComputedStyle(node).color)
+  ])).not.toEqual(lightColors)
+})
+
+test('prose code stays within the document at 320px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 })
+  await page.goto('/posts/astro-content-architecture')
+
+  const pre = page.locator('.prose pre').first()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth === document.documentElement.clientWidth)).toBe(true)
+  expect(await pre.evaluate((node) => node.scrollWidth >= node.clientWidth)).toBe(true)
 })
 
 test('sample articles use their mapped neutral SVG headers', async ({ page }) => {

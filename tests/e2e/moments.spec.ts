@@ -9,6 +9,10 @@ test('moments stream renders titled and untitled entries without a phantom headi
   await expect(cards.first().getByRole('heading')).toHaveText('雨夜里的旧街区')
   await expect(cards.last().getByRole('heading')).toHaveCount(0)
 
+  const momentRadius = await page.locator('[data-moment-card]').first()
+    .evaluate((node) => getComputedStyle(node).borderRadius)
+  expect(Number.parseFloat(momentRadius)).toBeGreaterThan(0)
+
   await expect(cards.first().locator('.moment-meta + .moment-title + [data-moment-warning] + [data-moment-protected-content] .moment-body')).toHaveCount(1)
   await expect(cards.last().locator('.moment-meta + [data-moment-protected-content] .moment-body')).toHaveCount(1)
   await expect(cards.first().getByRole('link', { name: '永久链接' })).toHaveAttribute('href', '/moments/20260814-223601-a7c31e4f')
