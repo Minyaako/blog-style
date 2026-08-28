@@ -28,17 +28,19 @@ test('prose keeps blockquotes accented and updates Shiki colors without reloadin
   await page.goto('/posts/astro-content-architecture')
   const code = page.locator('.prose pre.astro-code').first()
   const token = code.locator('span').first()
-  const lightColors = await Promise.all([
+  const [lightBackground, lightTokenColor] = await Promise.all([
     code.evaluate((node) => getComputedStyle(node).backgroundColor),
     token.evaluate((node) => getComputedStyle(node).color)
   ])
 
   await page.getByRole('button', { name: '切换主题' }).click()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
-  await expect.poll(async () => Promise.all([
+  const [darkBackground, darkTokenColor] = await Promise.all([
     code.evaluate((node) => getComputedStyle(node).backgroundColor),
     token.evaluate((node) => getComputedStyle(node).color)
-  ])).not.toEqual(lightColors)
+  ])
+  expect(darkBackground).not.toBe(lightBackground)
+  expect(darkTokenColor).not.toBe(lightTokenColor)
 })
 
 test('prose code stays within the document at 320px', async ({ page }) => {

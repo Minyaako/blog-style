@@ -4,6 +4,7 @@ const routes = {
   home: '/',
   archive: '/archives',
   article: '/posts/astro-content-architecture',
+  blockquote: '/posts/embodied-ai-reading',
   game: '/posts/visual-novel-memory',
   search: '/search',
   about: '/about',
