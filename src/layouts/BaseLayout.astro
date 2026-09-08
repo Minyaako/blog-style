@@ -82,11 +82,13 @@ const socialImage = image ? new URL(image, SITE.origin) : undefined
     <SiteFooter />
     <script>
       import { initPageMotion } from '../scripts/page-motion'
+      import { initCodePanels } from '../scripts/code-panel'
       import { initRevealMotion } from '../scripts/motion'
       import { initMomentGalleries } from '../scripts/moment-gallery'
       import { initMomentStream } from '../scripts/moment-stream'
       import { initMomentWarnings } from '../scripts/moment-warning'
       initPageMotion()
+      initCodePanels()
       initRevealMotion()
       const initMomentEnhancements = (root: ParentNode = document) => {
         initMomentGalleries(root)

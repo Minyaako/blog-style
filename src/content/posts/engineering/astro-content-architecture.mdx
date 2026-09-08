@@ -26,11 +26,12 @@ contentWarning: { type: none, message: '', scope: none }
 
 内容模型可以把稳定标识与可读路由分开：
 
-```ts
+```ts title="src/content/sample-post.ts" showLineNumbers {2}
 interface SamplePost {
   id: string
   slug: string
-  featured: boolean
+  featured?: boolean // [!code --]
+  featured: boolean // [!code ++]
 }
 ```
 
