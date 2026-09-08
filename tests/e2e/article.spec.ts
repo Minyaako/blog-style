@@ -26,7 +26,14 @@ test('technical article renders metadata, toc, code, and math', async ({ page })
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
   await copy.click()
   await expect(copy).toHaveAttribute('aria-label', '已复制')
-  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('interface SamplePost')
+  await expect.poll(() => page.evaluate(async () => (await navigator.clipboard.readText()).replace(/\r\n/g, '\n'))).toBe([
+    'interface SamplePost {',
+    '  id: string',
+    '  slug: string',
+    '  featured?: boolean',
+    '  featured: boolean',
+    '}'
+  ].join('\n'))
   await expect(page.locator('.katex').first()).toBeVisible()
   await expect(page.locator('[data-page-key]')).toHaveAttribute('data-page-key', 'sample-engineering-architecture')
   await expect(page.getByRole('link', { name: '#Astro' })).toHaveAttribute('href', '/tags/astro')

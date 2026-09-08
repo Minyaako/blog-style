@@ -156,7 +156,7 @@
     position: absolute;
     left: 0;
     width: 3rem;
-    color: color-mix(in srgb, var(--text-muted) 70%, transparent) !important;
+    color: var(--text-muted) !important;
     content: counter(code-line);
     font-variant-numeric: tabular-nums;
     text-align: right;

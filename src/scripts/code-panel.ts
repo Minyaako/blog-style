@@ -20,8 +20,13 @@ export function initCodePanels(root: Document = document): void {
     if (!(target instanceof Element)) return
 
     const button = target.closest<HTMLButtonElement>('[data-copy-code]')
-    const code = button?.closest('[data-code-panel]')?.querySelector('pre code')?.textContent
-    if (!button || code == null) return
+    const codeElement = button?.closest('[data-code-panel]')?.querySelector('pre code')
+    if (!button || !codeElement) return
+
+    const lines = Array.from(codeElement.querySelectorAll(':scope > .line'))
+    const code = lines.length > 0
+      ? lines.map((line) => line.textContent ?? '').join('\n')
+      : codeElement.textContent ?? ''
 
     const previousTimer = resetTimers.get(button)
     if (previousTimer) window.clearTimeout(previousTimer)
